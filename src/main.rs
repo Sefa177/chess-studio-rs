@@ -1,10 +1,13 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 use eframe::egui::*;
 use pgn_reader::{BufferedReader, Skip, Visitor};
 use shakmaty::{fen::Fen, san::SanPlus, uci::UciMove as Uci, Board, CastlingMode, Chess, Color, EnPassantMode, Move, Piece, Position, Role, Square};
 use std::{io::{BufRead, BufReader, Write}, path::PathBuf, process::{Child, ChildStdin, ChildStdout, Command, Stdio}, str::FromStr, sync::{atomic::{AtomicU64, Ordering::Relaxed}, mpsc::{channel, Receiver, Sender}, Arc}};
 
+#[cfg(windows)]
 const SF: &[u8] = include_bytes!("../assets/stockfish.exe");
+#[cfg(unix)]
+const SF: &[u8] = include_bytes!("../assets/stockfish");
 const CLS: [(&str, Color32, &str); 6] = [("!!", Color32::from_rgb(38, 193, 176), "Brilliant"), ("!", Color32::from_rgb(92, 139, 222), "Great move"), ("★", Color32::from_rgb(129, 182, 76), "Best"), ("?!", Color32::from_rgb(240, 205, 70), "Inaccuracy"), ("?", Color32::from_rgb(239, 156, 36), "Mistake"), ("??", Color32::from_rgb(214, 57, 52), "Blunder")];
 const LIGHT: Color32 = Color32::from_rgb(240, 217, 181);
 const DARK: Color32 = Color32::from_rgb(181, 136, 99);
@@ -112,17 +115,28 @@ impl Eng {
 }
 impl Drop for Eng { fn drop(&mut self) { self.tx("quit"); let _ = self.c.kill(); let _ = self.c.wait(); } }
 
+fn bundled_engine() -> std::io::Result<PathBuf> {
+    let f = std::env::temp_dir().join(if cfg!(windows) { "chess_studio_sf.exe" } else { "chess_studio_sf" });
+    if std::fs::metadata(&f).map_or(true, |m| m.len() != SF.len() as u64) {
+        std::fs::write(&f, SF)?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(&f)?.permissions();
+        permissions.set_mode(0o700);
+        std::fs::set_permissions(&f, permissions)?;
+    }
+    Ok(f)
+}
+
 fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Context) {
     let mut e: Option<Eng> = None;
     let send = |ev| { let _ = tx.send(ev); ctx.request_repaint(); };
     while let Ok(j) = rx.recv() {
         match j {
             Job::Quit => break,
-            Job::Start(p) => match p.or_else(|| {
-                let f = std::env::temp_dir().join("chess_studio_sf.exe");
-                if std::fs::metadata(&f).map_or(true, |m| m.len() != SF.len() as u64) { std::fs::write(&f, SF).ok()?; }
-                Some(f)
-            }).ok_or(std::io::Error::other("cannot extract engine")).and_then(|p| Eng::new(&p)) {
+            Job::Start(p) => match p.map_or_else(bundled_engine, Ok).and_then(|p| Eng::new(&p)) {
                 Ok(mut n) => {
                     let mut name = String::from("Stockfish");
                     n.tx("uci");

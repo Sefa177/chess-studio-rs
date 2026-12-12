@@ -6,11 +6,22 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            extension: .exe
+          - os: ubuntu-latest
+            platform: linux
+            extension: ''
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Fetch Stockfish
+      - name: Fetch Stockfish (Windows)
+        if: matrix.platform == 'windows'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -19,7 +30,19 @@ jobs:
           Expand-Archive sf/stockfish-windows-x86-64-universal.zip sf/x
           New-Item -Force -ItemType Directory assets | Out-Null
           Copy-Item (Get-ChildItem sf/x -Recurse -Filter *.exe | Select-Object -First 1).FullName assets/stockfish.exe
+      - name: Fetch Stockfish (Linux)
+        if: matrix.platform == 'linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sf assets
+          gh release download sf_19 -R official-stockfish/Stockfish -p stockfish-linux-x86-64-universal.tar.gz -D sf
+          mkdir -p sf/x
+          tar -xzf sf/stockfish-linux-x86-64-universal.tar.gz -C sf/x
+          engine="$(find sf/x -type f -name 'stockfish*' -print -quit)"
+          test -n "$engine"
+          install -m 755 "$engine" assets/stockfish
       - run: cargo build --release
       - uses: softprops/action-gh-release@v2
         with:
-          files: target/release/ChessStudio.exe
+          files: target/release/ChessStudio${{ matrix.extension }}

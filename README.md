@@ -1,10 +1,12 @@
 # Chess Studio (Rust)
 
-Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, tek dosyalık bir Windows satranç uygulaması.
-Stockfish motoru `ChessStudio.exe` **içine gömülüdür**: ayrıca bir şey kurmana gerek yok.
+Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, Windows ve Linux için satranç uygulaması.
+Stockfish motoru yayınlanan uygulama dosyalarının **içine gömülüdür**: ayrıca bir şey kurmana gerek yok.
 
 ## İndirme
-**[Releases](../../releases)** sekmesine git ve `ChessStudio.exe` dosyasını indir. Çift tıklayınca çalışır.
+**[Releases](../../releases)** sekmesinden işletim sistemine uygun dosyayı indir:
+- Windows: `ChessStudio.exe`
+- Linux x86-64: `ChessStudio` dosyasını çalıştırmadan önce `chmod +x ChessStudio` komutunu uygula.
 
 > Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
 > Uygulama imzalı olmadığı için bu uyarı normaldir.
@@ -47,11 +49,11 @@ Stockfish ayrı bir program olarak başlatılır ve metin komutlarıyla konuşul
   eski cevaplar bu numaraya bakılarak çöpe atılır.
 - Windows'ta motor `CREATE_NO_WINDOW` ile açılır, böylece siyah konsol penceresi görünmez.
 
-### 2. Stockfish exe'nin içine nasıl gömüldü?
-- GitHub Actions (`.github/workflows/release.yml`) `v*` etiketi gelince çalışır.
-- Resmi Stockfish (`sf_19`, universal x86-64) indirilip `assets/stockfish.exe` olarak kaydedilir.
-- `include_bytes!` bu dosyayı derleme sırasında program dosyasının içine koyar. Bu yüzden exe yaklaşık 100 MB'tır.
-- Program açılınca motoru geçici klasöre (`temp`) çıkarır ve oradan başlatır. Dosya zaten oradaysa tekrar yazmaz.
+### 2. Stockfish uygulamaya nasıl gömüldü?
+- GitHub Actions (`.github/workflows/release.yml`) `v*` etiketi gelince Windows ve Linux sürümlerini oluşturur.
+- Resmi Stockfish (`sf_19`, universal x86-64) platforma uygun biçimde indirilip `assets/stockfish.exe` (Windows) veya `assets/stockfish` (Linux) olarak kaydedilir.
+- `include_bytes!` motoru derleme sırasında uygulama dosyasının içine koyar. Bu yüzden dosya yaklaşık 100 MB'tır.
+- Program açılınca motoru geçici klasöre çıkarır ve oradan başlatır. Linux'ta çıkarılan motor çalıştırılabilir olarak ayarlanır.
 
 ### 3. Kazanma olasılığı ve doğruluk
 Değerlendirme (centipawn) şu formülle kazanma yüzdesine çevrilir:
@@ -92,9 +94,11 @@ hamleye yapılan karşılık alışları fedadan sayılmaz. Böylece eşit takas
 - Taş sembolleri sistem yazı tipine bağlıdır (Windows'ta Segoe UI Symbol).
 
 ## Derleme
-`assets/stockfish.exe` derleme sırasında gömülür. Yerelde dosya yoksa boş bir yer tutucu oluşturulur
-(o zaman **Özel Stockfish seç...** ile kendi motorunu göster). `cargo build --release` ile
-`target/release/ChessStudio.exe` oluşur. Yeni sürüm için `v1.0.1` gibi bir etiket gönder:
+Windows derlemesinde `assets/stockfish.exe`, Linux derlemesinde `assets/stockfish` gömülür.
+Yerelde platforma uygun dosya yoksa boş bir yer tutucu oluşturulur (o zaman **Özel Stockfish seç...**
+ile kendi motorunu göster). `cargo build --release` ile Windows'ta
+`target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. Yeni sürüm için
+`v1.0.1` gibi bir etiket gönder:
 
 ```
 git tag v1.0.1 && git push origin v1.0.1
