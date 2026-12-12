@@ -1,40 +1,103 @@
 # Chess Studio (Rust)
 
-A standalone, single-file Windows chess app: play Stockfish or review PGN games with move classification and accuracy.
-Stockfish is **bundled inside** `ChessStudio.exe` - nothing to install.
+Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, tek dosyalık bir Windows satranç uygulaması.
+Stockfish motoru `ChessStudio.exe` **içine gömülüdür**: ayrıca bir şey kurmana gerek yok.
 
-## Download
-Go to the **[Releases](../../releases)** tab and download `ChessStudio.exe`. Double-click to run.
+## İndirme
+**[Releases](../../releases)** sekmesine git ve `ChessStudio.exe` dosyasını indir. Çift tıklayınca çalışır.
 
-## Features
-- **Play Stockfish** with an ELO slider (1320-3190), as White or Black, click-to-move or drag-and-drop, promotion picker
-- Live **evaluation bar** with mate detection, captured pieces and material advantage (`+3`)
-- Hint arrow, flip board, last-move / check highlights
-- **Copy FEN** / **Load FEN** dialog
-- **PGN review**: background Stockfish analysis (MultiPV 2), move classification
-  (Brilliant `!!`, Great `!`, Best, Inaccuracy `?!`, Mistake `?`, Blunder `??`), badges on squares,
-  best-move arrow, White/Black **accuracy %**, clickable move list
-- Brilliant moves require a real sacrifice (static exchange evaluation), so equal trades never count
-- Synthesized sound effects (move, capture, check, castle, game end) with mute
-- Optional **Select Custom Stockfish...** override
+> Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
+> Uygulama imzalı olmadığı için bu uyarı normaldir.
 
-## Layout
-Left: eval bar. Centre: board with captured pieces above/below and a status line. Right: engine, ELO slider,
-side/new game/flip, PGN/FEN buttons, sound/hint toggles, review stats and the scrollable move list.
+## Özellikler
+- **Stockfish'e karşı oyna**: ELO ayarı (1320-3190), Beyaz veya Siyah olarak, tıkla-oyna veya sürükle-bırak, piyon terfi seçimi
+- Canlı **değerlendirme çubuğu** (mat tespitiyle), alınan taşlar ve materyal farkı (`+3`)
+- İpucu oku, tahtayı çevirme, son hamle ve şah vurgusu
+- **FEN kopyala** / **FEN yükle** penceresi
+- **PGN inceleme**: arka planda Stockfish analizi (MultiPV 2) ve hamle sınıflandırması:
+  Muhteşem `!!`, Harika `!`, En iyi `★`, Hatalı `?!`, Yanlış `?`, Büyük hata `??`
+- Karelerde hamle rozetleri, en iyi hamle oku, Beyaz ve Siyah için **doğruluk %**, tıklanabilir hamle listesi
+- "Muhteşem" hamle için gerçek bir taş feda etmek gerekir (statik takas değerlendirmesi), eşit takaslar asla muhteşem sayılmaz
+- Üretilmiş ses efektleri (hamle, alma, şah, rok, oyun sonu) ve sessiz modu
+- İsteğe bağlı **Özel Stockfish seç...** düğmesi
 
-## Keyboard
-| Key | Action |
+## Arayüz düzeni
+Solda değerlendirme çubuğu, ortada tahta (üstte ve altta alınan taşlar, en üstte durum satırı).
+Sağ panelde: motor adı, ELO kaydırıcısı, taraf seçimi / yeni oyun / çevir, PGN ve FEN düğmeleri, ses ve ipucu düğmeleri,
+inceleme istatistikleri ve kaydırılabilir hamle listesi.
+
+## Klavye kısayolları
+| Tuş | İşlev |
 |---|---|
-| `F` | Flip board |
-| `H` | Hint arrow (play) / arrow mode (review) |
-| `M` | Mute / unmute |
-| `Esc` | Cancel selection / promotion |
-| `Left` / `Right` | Previous / next move (review) |
-| `Home` / `End` | First / last position (review) |
+| `F` | Tahtayı çevir |
+| `H` | İpucu oku (oyun) / ok modu (inceleme) |
+| `M` | Sesi aç / kapat |
+| `Esc` | Seçimi / terfiyi iptal et |
+| `Sol` / `Sağ` | Önceki / sonraki hamle (inceleme) |
+| `Home` / `End` | İlk / son konum (inceleme) |
 
-## Build
-`assets/stockfish.exe` is embedded with `include_bytes!`; CI downloads it. Locally an empty placeholder is created
-(then use *Select Custom Stockfish...*). `cargo build --release` -> `target/release/ChessStudio.exe`.
-Releases: push a tag like `v1.0.0`.
+## Nasıl çalışır?
 
-Stockfish is GPLv3 (https://stockfishchess.org).
+### 1. Stockfish ile iletişim (UCI)
+Stockfish ayrı bir program olarak başlatılır ve metin komutlarıyla konuşulur (UCI protokolü):
+- `position fen ...` ile konum verilir, `go movetime ...` ile düşünmesi istenir, cevap `bestmove` satırıdır.
+- Zayıflatma için `UCI_LimitStrength` ve `UCI_Elo` ayarları kullanılır (1320-3190).
+- Analizde `MultiPV 2` ile en iyi **iki** hat alınır. İkinci hat "Harika" hamleyi bulmak için gerekir.
+- Motor ayrı bir iş parçacığında (thread) çalışır, arayüz hiç donmaz. Her yeni oyun / PGN bir "nesil" numarası alır,
+  eski cevaplar bu numaraya bakılarak çöpe atılır.
+- Windows'ta motor `CREATE_NO_WINDOW` ile açılır, böylece siyah konsol penceresi görünmez.
+
+### 2. Stockfish exe'nin içine nasıl gömüldü?
+- GitHub Actions (`.github/workflows/release.yml`) `v*` etiketi gelince çalışır.
+- Resmi Stockfish (`sf_19`, universal x86-64) indirilip `assets/stockfish.exe` olarak kaydedilir.
+- `include_bytes!` bu dosyayı derleme sırasında program dosyasının içine koyar. Bu yüzden exe yaklaşık 100 MB'tır.
+- Program açılınca motoru geçici klasöre (`temp`) çıkarır ve oradan başlatır. Dosya zaten oradaysa tekrar yazmaz.
+
+### 3. Kazanma olasılığı ve doğruluk
+Değerlendirme (centipawn) şu formülle kazanma yüzdesine çevrilir:
+
+`kazanma% = 50 + 50 * (2 / (1 + e^(-0.00368208 * cp)) - 1)`
+
+Bir hamlede oyuncunun kaybı = hamleden önceki kazanma% − hamleden sonraki kazanma%.
+Her hamlenin doğruluğu:
+
+`doğruluk = 103.1668 * e^(-0.04354 * kayıp) - 3.1669` (0 ile 100 arasına sıkıştırılır)
+
+Beyaz ve Siyah'ın doğruluk yüzdesi, kendi hamlelerinin doğruluklarının ortalamasıdır.
+
+### 4. Hamle sınıflandırması
+| Sınıf | Koşul |
+|---|---|
+| Büyük hata `??` | kayıp ≥ 20 |
+| Yanlış `?` | kayıp ≥ 10 |
+| Hatalı `?!` | kayıp > 5 |
+| Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
+| Harika `!` | motorun en iyi hamlesi ve ikinci en iyi hat belirgin şekilde (≥ 12 puan) daha kötü |
+| En iyi `★` | motorun en iyi hamlesi |
+
+**Taş feda etme kontrolü (SEE, statik takas değerlendirmesi):** Hamle sonrası rakip, o karede yapılacak en iyi
+takas dizisinden en az 2 puan materyal kazanıyorsa hamle bir fedadır. Piyon ve şah hamleleri, terfi ve bir önceki
+hamleye yapılan karşılık alışları fedadan sayılmaz. Böylece eşit takaslar yanlışlıkla "Muhteşem" olmaz.
+
+### 5. Kod yapısı (`src/main.rs`)
+- **Satranç matematiği**: kazanma%, doğruluk, SEE, materyal (`shakmaty` kütüphanesi kuralları ve hamle üretimini yapar)
+- **Ses**: `synth()` sinüs dalgası ve gürültüyle sesleri bellekte üretir, `rodio` çalar
+- **Motor thread'i**: UCI konuşması ve analiz
+- **Arayüz**: `eframe` / `egui` ile tahta, paneller ve girdi işleme
+- **PGN**: `pgn-reader` ile okunur, yalnızca ana hat alınır (varyantlar atlanır)
+
+## Bilinen sınırlamalar
+- Üç kez tekrar ve 50 hamle kuralı ile beraberlik tespit edilmez (mat, pat ve yetersiz materyal tespit edilir).
+- PGN incelemesi standart başlangıç konumundan başlar, özel başlangıç FEN'li PGN'ler desteklenmez.
+- Taş sembolleri sistem yazı tipine bağlıdır (Windows'ta Segoe UI Symbol).
+
+## Derleme
+`assets/stockfish.exe` derleme sırasında gömülür. Yerelde dosya yoksa boş bir yer tutucu oluşturulur
+(o zaman **Özel Stockfish seç...** ile kendi motorunu göster). `cargo build --release` ile
+`target/release/ChessStudio.exe` oluşur. Yeni sürüm için `v1.0.1` gibi bir etiket gönder:
+
+```
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+Stockfish GPLv3 lisanslıdır (https://stockfishchess.org).
