@@ -175,7 +175,7 @@ struct App {
     elo: i32, white: bool, mute: bool, hint: bool, flip: bool, sc: bool,
     boards: Vec<Chess>, mv: Vec<Move>, sans: Vec<String>, eval: Option<(i32, Option<i32>)>, ebest: Option<String>,
     sel: Option<Square>, drag: bool, promo: Option<(Square, Square)>, bar: f32, fen_dlg: Option<String>,
-    rev: bool, an: Vec<Option<An>>, cls: Vec<Option<usize>>, acc: Vec<Option<f64>>, ply: usize, arrow2: bool, prog: usize,
+    rev: bool, an: Vec<Option<An>>, cls: Vec<Option<usize>>, acc: Vec<Option<f64>>, ply: usize, arrow2: bool, prog: usize, resigned: bool,
     snd: Option<(rodio::OutputStream, rodio::OutputStreamHandle)>,
 }
 
@@ -200,7 +200,7 @@ impl App {
             tx, rx, g, th: Some(th), gen: 0, ready: false, loading: false, thinking: false, ename: String::new(), err: String::new(), note: String::new(),
             elo: v.first().and_then(|x| x.parse().ok()).unwrap_or(1500).clamp(1320, 3190), white: v.get(1) != Some(&"b"), mute: v.get(2) == Some(&"m"), hint: false, flip: false, sc: false,
             boards: vec![], mv: vec![], sans: vec![], eval: None, ebest: None, sel: None, drag: false, promo: None, bar: 50., fen_dlg: None,
-            rev: false, an: vec![], cls: vec![], acc: vec![], ply: 0, arrow2: false, prog: 0, snd: rodio::OutputStream::try_default().ok(),
+            rev: false, an: vec![], cls: vec![], acc: vec![], ply: 0, arrow2: false, prog: 0, resigned: false, snd: rodio::OutputStream::try_default().ok(),
         };
         a.new_game(Chess::default());
         a.start(None);
@@ -216,7 +216,7 @@ impl App {
     }
     fn play(&self, k: usize) { if let (false, Some((_, h))) = (self.mute, &self.snd) { let _ = h.play_raw(rodio::buffer::SamplesBuffer::new(1, 44100, synth(k))); } }
     fn kick(&mut self) {
-        if !self.ready || self.rev { return }
+        if !self.ready || self.rev || self.resigned { return }
         let f = fen(self.cur());
         let _ = self.tx.send(Job::Eval(self.gen, f.clone()));
         if !self.thinking && self.cur().turn() != self.my() && !self.cur().is_game_over() { self.thinking = true; let _ = self.tx.send(Job::Play(self.gen, f, self.elo)); }
@@ -226,8 +226,23 @@ impl App {
         self.rev = false;
         (self.boards, self.mv, self.sans, self.an, self.cls, self.acc) = (vec![p], vec![], vec![], vec![], vec![], vec![]);
         (self.sel, self.promo, self.drag, self.eval, self.ebest, self.flip) = (None, None, false, None, None, !self.white);
-        self.err.clear(); self.note.clear();
+        (self.resigned, self.err, self.note) = (false, String::new(), String::new());
         self.kick();
+    }
+    fn ended(&self) -> bool { !self.rev && (self.resigned || self.boards.last().unwrap().is_game_over()) }
+    fn resign(&mut self) {
+        if self.rev || self.ended() { return }
+        self.bump();
+        (self.resigned, self.sel, self.promo, self.drag, self.ebest) = (true, None, None, false, None);
+        self.play(4);
+    }
+    fn review_game(&mut self) {
+        if self.mv.is_empty() { self.err = "No moves to review".into(); return }
+        self.bump();
+        (self.rev, self.ply, self.sel, self.promo, self.drag, self.sc) = (true, 0, None, None, false, true);
+        (self.an, self.cls, self.acc, self.prog) = (vec![None; self.boards.len()], vec![None; self.mv.len()], vec![None; self.mv.len()], 0);
+        self.err.clear(); self.note.clear();
+        self.review();
     }
     fn load_fen(&mut self, s: &str) {
         match Fen::from_ascii(s.trim().as_bytes()).ok().and_then(|f| f.into_position::<Chess>(CastlingMode::Standard).ok()) {
@@ -323,6 +338,7 @@ impl App {
     fn status(&self) -> String {
         let p = self.cur();
         let s = if self.rev { format!("Review - move {}/{}", self.ply, self.mv.len()) }
+            else if self.resigned { format!("You resigned - {} wins", if self.white { "Black" } else { "White" }) }
             else if p.is_checkmate() { format!("Checkmate - {} wins", if p.turn() == Color::White { "Black" } else { "White" }) }
             else if p.is_game_over() { "Draw".into() }
             else if !self.ready { if self.loading { "Loading Stockfish...".into() } else { "Select the Stockfish executable to play".into() } }
@@ -409,6 +425,8 @@ impl eframe::App for App {
             } else {
                 ui.label(format!("You play {}", if self.white { "White" } else { "Black" }));
                 ui.weak("Drag or click a piece");
+                if self.ended() { if !self.mv.is_empty() && ui.button("Review Game").clicked() { self.review_game() } }
+                else if ui.button("Resign").clicked() { self.resign() }
             }
             ui.separator();
             let (n, off) = (self.mv.len(), if self.boards[0].turn() == Color::White { 0 } else { 1 });
@@ -462,7 +480,7 @@ impl eframe::App for App {
                     Some(Square::new(k * 8 + f))
                 };
                 // input
-                let can = !self.rev && self.cur().turn() == self.my() && !self.thinking && !self.cur().is_game_over() && self.promo.is_none();
+                let can = !self.rev && !self.resigned && self.cur().turn() == self.my() && !self.thinking && !self.cur().is_game_over() && self.promo.is_none();
                 let q = resp.interact_pointer_pos().and_then(sqat);
                 if can {
                     if resp.drag_started() { if let Some(q) = q { if self.own(q) { self.sel = Some(q); self.drag = true } } }
