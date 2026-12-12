@@ -63,7 +63,7 @@ fn synth(k: usize) -> Vec<f32> {
 // ---------- UCI engine thread ----------
 #[derive(Clone, Default)]
 struct An { cp: i32, mate: Option<i32>, best: Option<String>, cp2: Option<i32> }
-enum Job { Start(PathBuf), Eval(u64, String), Play(u64, String, i32), Review(u64, Vec<String>), Quit }
+enum Job { Start(Option<PathBuf>), Eval(u64, String), Play(u64, String, i32), Review(u64, Vec<String>), Quit }
 enum Ev { Ready(String), Eval(u64, An), Move(u64, String), An(u64, usize, An), Err(String) }
 
 struct Eng { c: Child, i: ChildStdin, o: BufReader<ChildStdout> }
@@ -118,7 +118,11 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
     while let Ok(j) = rx.recv() {
         match j {
             Job::Quit => break,
-            Job::Start(p) => match Eng::new(&p) {
+            Job::Start(p) => match p.or_else(|| {
+                let f = std::env::temp_dir().join("chess_studio_sf.exe");
+                if std::fs::metadata(&f).map_or(true, |m| m.len() != SF.len() as u64) { std::fs::write(&f, SF).ok()?; }
+                Some(f)
+            }).ok_or(std::io::Error::other("cannot extract engine")).and_then(|p| Eng::new(&p)) {
                 Ok(mut n) => {
                     let mut name = String::from("Stockfish");
                     n.tx("uci");
@@ -206,16 +210,9 @@ impl App {
     fn cur(&self) -> &Chess { if self.rev { &self.boards[self.ply] } else { self.boards.last().unwrap() } }
     fn bump(&mut self) { self.gen += 1; self.g.store(self.gen, Relaxed); self.thinking = false }
     fn start(&mut self, p: Option<PathBuf>) {
-        let p = p.or_else(|| {
-            if SF.is_empty() { return None }
-            let f = std::env::temp_dir().join("chess_studio_sf.exe");
-            if std::fs::metadata(&f).map_or(true, |m| m.len() != SF.len() as u64) { std::fs::write(&f, SF).ok()?; }
-            Some(f)
-        });
-        match p {
-            Some(p) => { self.bump(); self.ready = false; self.loading = true; self.err.clear(); let _ = self.tx.send(Job::Start(p)); }
-            None => self.err = "No bundled engine in this build - select a Stockfish executable".into(),
-        }
+        if p.is_none() && SF.is_empty() { self.err = "No bundled engine in this build - select a Stockfish executable".into(); return }
+        self.bump(); self.ready = false; self.loading = true; self.err.clear();
+        let _ = self.tx.send(Job::Start(p));
     }
     fn play(&self, k: usize) { if let (false, Some((_, h))) = (self.mute, &self.snd) { let _ = h.play_raw(rodio::buffer::SamplesBuffer::new(1, 44100, synth(k))); } }
     fn kick(&mut self) {
