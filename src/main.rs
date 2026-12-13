@@ -97,11 +97,13 @@ impl Eng {
             return Some(An { cp: if m { if pos.turn() == Color::White { -10000 } else { 10000 } } else { 0 }, mate: m.then_some(0), ..Default::default() });
         }
         let sg = if pos.turn() == Color::White { 1 } else { -1 };
-        for c in [format!("setoption name UCI_LimitStrength value false"), format!("setoption name MultiPV value {mpv}"), format!("position fen {fen}"), format!("go movetime {ms}")] { self.tx(&c) }
+        for c in [format!("setoption name UCI_LimitStrength value false"), format!("setoption name MultiPV value {mpv}"), format!("position fen {fen}"), format!("go depth 18 movetime {ms}")] { self.tx(&c) }
         let (mut r, mut pv) = ([None::<(i32, Option<i32>)>; 2], None::<String>);
         self.wait("bestmove", |t| {
             let w: Vec<&str> = t.split_whitespace().collect();
             let g = |k: &str| w.iter().position(|x| *x == k);
+            // bound lines (aborted aspiration window) are not exact scores
+            if w.contains(&"lowerbound") || w.contains(&"upperbound") { return }
             if let (Some(&"info"), Some(s)) = (w.first(), g("score")) {
                 let k = g("multipv").map_or(1, |i| w[i + 1].parse().unwrap_or(1usize)).clamp(1, 2) - 1;
                 let v: i32 = w[s + 2].parse().unwrap_or(0);
@@ -153,7 +155,7 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
             j => {
                 let Some(n) = e.as_mut() else { continue };
                 match j {
-                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, 300) { Some(a) => send(Ev::Eval(gn, a)), None => send(Ev::Err("Engine stopped".into())) },
+                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, 2000) { Some(a) => send(Ev::Eval(gn, a)), None => send(Ev::Err("Engine stopped".into())) },
                     Job::Play(gn, f, elo) if gn == g.load(Relaxed) => {
                         for c in ["setoption name UCI_LimitStrength value true".to_string(), format!("setoption name UCI_Elo value {elo}"), "setoption name MultiPV value 1".into(), format!("position fen {f}"), "go movetime 1000".into()] { n.tx(&c) }
                         let mut m = None;
@@ -163,7 +165,7 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
                     Job::Review(gn, fens) => {
                         for (i, f) in fens.iter().enumerate() {
                             if gn != g.load(Relaxed) { break }
-                            match n.analyse(f, 2, 250) { Some(a) => send(Ev::An(gn, i, a)), None => { send(Ev::Err("Engine stopped".into())); break } }
+                            match n.analyse(f, 2, 1500) { Some(a) => send(Ev::An(gn, i, a)), None => { send(Ev::Err("Engine stopped".into())); break } }
                         }
                     }
                     _ => {}
@@ -232,8 +234,8 @@ impl App {
     fn kick(&mut self) {
         if !self.ready || self.rev || self.resigned { return }
         let f = fen(self.cur());
-        let _ = self.tx.send(Job::Eval(self.gen, f.clone()));
-        if !self.thinking && self.cur().turn() != self.my() && !self.cur().is_game_over() { self.thinking = true; let _ = self.tx.send(Job::Play(self.gen, f, self.elo)); }
+        if !self.thinking && self.cur().turn() != self.my() && !self.cur().is_game_over() { self.thinking = true; let _ = self.tx.send(Job::Play(self.gen, f.clone(), self.elo)); }
+        let _ = self.tx.send(Job::Eval(self.gen, f));
     }
     fn new_game(&mut self, p: Chess) {
         self.bump();
