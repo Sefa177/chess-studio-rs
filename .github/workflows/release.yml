@@ -12,7 +12,7 @@ jobs:
           - os: windows-latest
             platform: windows
             extension: .exe
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux
             extension: ''
     runs-on: ${{ matrix.os }}
