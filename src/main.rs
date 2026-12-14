@@ -249,13 +249,12 @@ struct App {
     elo: i32, white: bool, mute: bool, hint: bool, flip: bool, sc: bool,
     boards: Vec<Chess>, mv: Vec<Move>, sans: Vec<String>, eval: Option<(i32, Option<i32>)>, ebest: Option<String>,
     sel: Option<Square>, drag: bool, promo: Option<(Square, Square)>, bar: f32, fen_dlg: Option<String>,
-    rev: bool, an: Vec<Option<An>>, cls: Vec<Option<usize>>, acc: Vec<Option<f64>>, ply: usize, arrow2: bool, prog: usize, resigned: bool, game_pgn: String,
+    rev: bool, an: Vec<Option<An>>, cls: Vec<Option<usize>>, acc: Vec<Option<f64>>, ply: usize, arrow2: bool, prog: usize, resigned: bool, game_pgn: String, light: bool,
     snd: Option<(rodio::OutputStream, rodio::OutputStreamHandle)>,
 }
 
 impl App {
     fn new(cc: &eframe::CreationContext) -> Self {
-        cc.egui_ctx.set_visuals(Visuals::dark());
         let mut fo = FontDefinitions::default();
         let mut v = fo.families[&FontFamily::Proportional].clone();
         for p in ["C:\\Windows\\Fonts\\seguisym.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf"] {
@@ -270,7 +269,11 @@ impl App {
         let th = std::thread::spawn(move || engine_thread(jrx, etx, g2, ctx));
         let s = std::fs::read_to_string(cfgp()).unwrap_or_default();
         let v: Vec<&str> = s.split(',').collect();
+        let light = v.get(3) == Some(&"l");
+        // always set it: otherwise the OS theme (e.g. light Windows) wins
+        cc.egui_ctx.set_theme(if light { Theme::Light } else { Theme::Dark });
         let mut a = Self {
+            light,
             tx, rx, g, th: Some(th), gen: 0, ready: false, loading: false, thinking: false, ename: String::new(), err: String::new(), note: String::new(),
             elo: v.first().and_then(|x| x.parse().ok()).unwrap_or(1500).clamp(1320, 3190), white: v.get(1) != Some(&"b"), mute: v.get(2) == Some(&"m"), hint: false, flip: false, sc: false,
             boards: vec![], mv: vec![], sans: vec![], eval: None, ebest: None, sel: None, drag: false, promo: None, bar: 50., fen_dlg: None,
@@ -437,7 +440,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.add_space(34.);
             let t: String = caps(b, o).into_iter().map(glyph).collect();
-            ui.label(RichText::new(t).font(pf(20.)).color(Color32::from_gray(if o == Color::White { 235 } else { 120 })));
+            ui.label(RichText::new(t).font(pf(20.)).color(Color32::from_gray(match (o == Color::White, ui.visuals().dark_mode) { (true, true) => 235, (true, false) => 150, (false, true) => 120, (false, false) => 40 })));
             let d = mat(b, c) - mat(b, o);
             if d > 0 { ui.label(format!("+{d}")); }
         });
@@ -475,9 +478,13 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 if ui.button("New Game").clicked() { self.new_game(Chess::default()) }
                 if ui.button("Flip Board (F)").clicked() { self.flip = !self.flip }
+                if ui.button(if self.light { "Dark Theme" } else { "Light Theme" }).clicked() {
+                    self.light = !self.light;
+                    ui.ctx().set_theme(if self.light { Theme::Light } else { Theme::Dark });
+                }
             });
             if ui.button("Load PGN & Analyze…").clicked() { if let Some(p) = rfd::FileDialog::new().add_filter("PGN", &["pgn"]).pick_file() { self.load_pgn(p) } }
-            if ui.button(RichText::new("★ Sefanın ölümsüz maçını incele").color(Color32::from_rgb(240, 205, 70))).clicked() { self.load_immortal() }
+            if ui.button(RichText::new("★ Sefanın ölümsüz maçını incele").color(if self.light { Color32::from_rgb(150, 110, 0) } else { Color32::from_rgb(240, 205, 70) })).clicked() { self.load_immortal() }
             ui.horizontal(|ui| {
                 if ui.button("Copy FEN").clicked() { let f = fen(self.cur()); ui.ctx().copy_text(f); self.note = "FEN copied to clipboard".into(); }
                 if ui.button("Load FEN…").clicked() { self.fen_dlg = Some(fen(self.cur())) }
@@ -654,7 +661,7 @@ impl eframe::App for App {
         self.bump();
         let _ = self.tx.send(Job::Quit);
         if let Some(t) = self.th.take() { let _ = t.join(); }
-        let _ = std::fs::write(cfgp(), format!("{},{},{}", self.elo, if self.white { "w" } else { "b" }, if self.mute { "m" } else { "u" }));
+        let _ = std::fs::write(cfgp(), format!("{},{},{},{}", self.elo, if self.white { "w" } else { "b" }, if self.mute { "m" } else { "u" }, if self.light { "l" } else { "d" }));
     }
 }
 
