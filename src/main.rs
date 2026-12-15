@@ -89,14 +89,14 @@ impl Eng {
             if l.trim().starts_with(pre) { return true }
         }
     }
-    fn analyse(&mut self, fen: &str, mpv: u32, ms: u32) -> Option<An> {
+    fn analyse(&mut self, fen: &str, mpv: u32, depth: u32, ms: u32) -> Option<An> {
         let pos: Chess = Fen::from_ascii(fen.as_bytes()).ok()?.into_position(CastlingMode::Standard).ok()?;
         if pos.is_game_over() {
             let m = pos.is_checkmate();
             return Some(An { cp: if m { if pos.turn() == Color::White { -10000 } else { 10000 } } else { 0 }, mate: m.then_some(0), ..Default::default() });
         }
         let sg = if pos.turn() == Color::White { 1 } else { -1 };
-        for c in [format!("setoption name UCI_LimitStrength value false"), format!("setoption name MultiPV value {mpv}"), format!("position fen {fen}"), format!("go depth 18 movetime {ms}")] { self.tx(&c) }
+        for c in [format!("setoption name UCI_LimitStrength value false"), format!("setoption name MultiPV value {mpv}"), format!("position fen {fen}"), format!("go depth {depth} movetime {ms}")] { self.tx(&c) }
         let (mut r, mut pv) = ([None::<(i32, Option<i32>)>; 2], None::<String>);
         self.wait("bestmove", |t| {
             let w: Vec<&str> = t.split_whitespace().collect();
@@ -154,7 +154,7 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
             j => {
                 let Some(n) = e.as_mut() else { continue };
                 match j {
-                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, 2000) { Some(a) => send(Ev::Eval(gn, a)), None => send(Ev::Err("Engine stopped".into())) },
+                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, 18, 2000) { Some(a) => send(Ev::Eval(gn, a)), None => send(Ev::Err("Engine stopped".into())) },
                     Job::Play(gn, f, elo) if gn == g.load(Relaxed) => {
                         for c in ["setoption name UCI_LimitStrength value true".to_string(), format!("setoption name UCI_Elo value {elo}"), "setoption name MultiPV value 1".into(), format!("position fen {f}"), "go movetime 1000".into()] { n.tx(&c) }
                         let mut m = None;
@@ -164,7 +164,7 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
                     Job::Review(gn, fens) => {
                         for (i, f) in fens.iter().enumerate() {
                             if gn != g.load(Relaxed) { break }
-                            match n.analyse(f, 2, 1500) { Some(a) => send(Ev::An(gn, i, a)), None => { send(Ev::Err("Engine stopped".into())); break } }
+                            match n.analyse(f, 2, 22, 3000) { Some(a) => send(Ev::An(gn, i, a)), None => { send(Ev::Err("Engine stopped".into())); break } }
                         }
                     }
                     _ => {}
