@@ -15,7 +15,9 @@ Stockfish motoru yayınlanan uygulama dosyalarının **içine gömülüdür**: a
 - **Stockfish'e karşı oyna**: ELO ayarı (1320-3190), Beyaz veya Siyah olarak, tıkla-oyna veya sürükle-bırak, piyon terfi seçimi
 - Canlı **değerlendirme çubuğu** (mat tespitiyle), alınan taşlar ve materyal farkı (`+3`)
 - İpucu oku, tahtayı çevirme, son hamle ve şah vurgusu
-- **FEN kopyala** / **FEN yükle** penceresi
+- **FEN kopyala**, **FEN / PGN yapıştır** penceresi
+- **Geri al**, incelemede **buradan oyna** ve **hataları tekrar çöz**
+- Üç kez tekrar ve 50 hamle kuralıyla beraberlik
 - **PGN inceleme**: arka planda Stockfish analizi (MultiPV 2) ve hamle sınıflandırması:
   Muhteşem `!!`, Harika `!`, En iyi `★`, Hatalı `?!`, Yanlış `?`, Büyük hata `??`
 - Karelerde hamle rozetleri, en iyi hamle oku, Beyaz ve Siyah için **doğruluk %**, tıklanabilir hamle listesi
@@ -89,8 +91,6 @@ hamleye yapılan karşılık alışları fedadan sayılmaz. Böylece eşit takas
 - **PGN**: `pgn-reader` ile okunur, yalnızca ana hat alınır (varyantlar atlanır)
 
 ## Bilinen sınırlamalar
-- Üç kez tekrar ve 50 hamle kuralı ile beraberlik tespit edilmez (mat, pat ve yetersiz materyal tespit edilir).
-- PGN incelemesi standart başlangıç konumundan başlar, özel başlangıç FEN'li PGN'ler desteklenmez.
 - Taş sembolleri sistem yazı tipine bağlıdır (Windows'ta Segoe UI Symbol).
 
 ## Derleme
