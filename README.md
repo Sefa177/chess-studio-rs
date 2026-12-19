@@ -1,12 +1,23 @@
 # Chess Studio (Rust)
 
-Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, Windows ve Linux için satranç uygulaması.
+Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, Windows, Linux ve macOS için satranç uygulaması.
 Stockfish motoru yayınlanan uygulama dosyalarının **içine gömülüdür**: ayrıca bir şey kurmana gerek yok.
 
 ## İndirme
 **[Releases](../../releases)** sekmesinden işletim sistemine uygun dosyayı indir:
 - Windows: `ChessStudio.exe`
 - Linux x86-64: `ChessStudio` dosyasını çalıştırmadan önce `chmod +x ChessStudio` komutunu uygula.
+- macOS Apple Silicon: `ChessStudio-macos-arm64`
+- macOS Intel: `ChessStudio-macos-x64`
+
+macOS'ta indirilen dosyayı Terminal'den çalıştır:
+
+```
+chmod +x ChessStudio-macos-arm64
+./ChessStudio-macos-arm64
+```
+
+Intel Mac'te `ChessStudio-macos-arm64` yerine `ChessStudio-macos-x64` kullan. Uygulama imzasız olduğu için Gatekeeper engellerse Finder'da dosyaya Control-tıklayıp **Aç**'ı seç.
 
 > Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
 > Uygulama imzalı olmadığı için bu uyarı normaldir.
@@ -67,7 +78,9 @@ Her hamlenin doğruluğu:
 
 `move_accuracy(win_loss) = (103.1668 * e^(-0.04354 * max(win_loss, 0.0)) - 3.1669).clamp(0.0, 100.0)`
 
-Beyaz ve Siyah'ın doğruluk yüzdesi, Kitap (`Book`) hamleleri hariç kendi hamlelerinin doğruluklarının ortalamasıdır.
+Beyaz ve Siyah'ın doğruluk yüzdesi, Kitap (`Book`) hamleleri %100 sayılarak kendi hamlelerinin doğruluk ortalamasıdır.
+
+Kitap (`Book`) sınıflandırması yalnızca ilk 6 ply ile sınırlıdır. Kitap hamleleri CAPS ortalamasına %100 doğrulukla katılır.
 
 ### 4. Hamle sınıflandırması
 | Sınıf | Koşul |
@@ -76,9 +89,9 @@ Beyaz ve Siyah'ın doğruluk yüzdesi, Kitap (`Book`) hamleleri hariç kendi ham
 | Yanlış `?` | kayıp ≥ 10 |
 | Hatalı `?!` | kayıp > 5 |
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
-| Harika `!` | motorun tam en iyi hamlesi (kayıp ≤ 1,2); ikinci en iyi hat en az 14,5 kazanma puanı daha kötü, hamle öncesi kazanma olasılığı %88'in altında ve sonrası en az %55; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
-| En iyi `★` | motorun en iyi hamlesi |
-| Kurnaz `!?` | "İyi" veya "Hatalı" hamle, taş feda etme, çatal veya mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
+| Harika `!` | motorun en iyi hamlesi (kayıp ≤ 1,5); ikinci en iyi hat en az 14 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
+| En iyi `★` | motorun en iyi hamlesi ve kayıp ≤ 1,5 |
+| Kurnaz `!?` | "İyi" veya "Hatalı" hamle, en az 2 puanlık taş feda etme, en az 2 hedefli çatal veya tek hamlede mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
 **Taş feda etme kontrolü (SEE, statik takas değerlendirmesi):** Hamle sonrası rakip, o karede yapılacak en iyi
 takas dizisinden en az 2 puan materyal kazanıyorsa hamle bir fedadır. Piyon ve şah hamleleri, terfi ve bir önceki
@@ -95,14 +108,14 @@ hamleye yapılan karşılık alışları fedadan sayılmaz. Böylece eşit takas
 - Taş sembolleri sistem yazı tipine bağlıdır (Windows'ta Segoe UI Symbol).
 
 ## Derleme
-Windows derlemesinde `assets/stockfish.exe`, Linux derlemesinde `assets/stockfish` gömülür.
+Windows derlemesinde `assets/stockfish.exe`, Linux ve macOS derlemelerinde `assets/stockfish` gömülür.
 Yerelde platforma uygun dosya yoksa boş bir yer tutucu oluşturulur (o zaman **Özel Stockfish seç...**
 ile kendi motorunu göster). `cargo build --release` ile Windows'ta
-`target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. Yeni sürüm için
-`v3.4.0` gibi bir etiket gönder:
+`target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. macOS sürümleri Apple Silicon (`aarch64`) ve Intel (`x86_64`) için ayrı Mach-O ikilileri olarak üretilir. Yeni sürüm için
+`v3.6.0` gibi bir etiket gönder:
 
 ```
-git tag v3.4.0 && git push origin v3.4.0
+git tag v3.6.0 && git push origin v3.6.0
 ```
 
 Stockfish GPLv3 lisanslıdır (https://stockfishchess.org).

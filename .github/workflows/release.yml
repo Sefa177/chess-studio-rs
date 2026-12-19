@@ -11,14 +11,30 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
+            target: x86_64-pc-windows-msvc
+            artifact: ChessStudio.exe
             extension: .exe
           - os: ubuntu-24.04
             platform: linux
+            target: x86_64-unknown-linux-gnu
+            artifact: ChessStudio
+            extension: ''
+          - os: macos-latest
+            platform: macos
+            target: aarch64-apple-darwin
+            artifact: ChessStudio-macos-arm64
+            extension: ''
+          - os: macos-latest
+            platform: macos
+            target: x86_64-apple-darwin
+            artifact: ChessStudio-macos-x64
             extension: ''
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
@@ -40,9 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download sf_19 -R official-stockfish/Stockfish -p stockfish-windows-x86-64-universal.zip -D sf
+          New-Item -Force -ItemType Directory sf, assets | Out-Null
+          New-Item -Force -ItemType Directory sf/x | Out-Null
+          gh release download sf_19 --repo official-stockfish/Stockfish -p stockfish-windows-x86-64-universal.zip -D sf
           Expand-Archive sf/stockfish-windows-x86-64-universal.zip sf/x
-          New-Item -Force -ItemType Directory assets | Out-Null
           Copy-Item (Get-ChildItem sf/x -Recurse -Filter *.exe | Select-Object -First 1).FullName assets/stockfish.exe
 
       - name: Fetch Stockfish (Linux)
@@ -50,16 +67,52 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p sf assets
-          gh release download sf_19 -R official-stockfish/Stockfish -p stockfish-linux-x86-64-universal.tar.gz -D sf
-          mkdir -p sf/x
+          mkdir -p sf/x assets
+          gh release download sf_19 --repo official-stockfish/Stockfish -p stockfish-linux-x86-64-universal.tar.gz -D sf
           tar -xzf sf/stockfish-linux-x86-64-universal.tar.gz -C sf/x
           engine="$(find sf/x -type f -name 'stockfish*' -print -quit)"
           test -n "$engine"
           install -m 755 "$engine" assets/stockfish
 
-      - run: cargo build --release
+      - name: Fetch Stockfish (macOS)
+        if: matrix.platform == 'macos'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sf/x assets
+          gh release download sf_19 --repo official-stockfish/Stockfish -p stockfish-macos-universal.tar.gz -D sf
+          tar -xzf sf/stockfish-macos-universal.tar.gz -C sf/x
+          engine="$(find sf/x -type f -name 'stockfish*' -print -quit)"
+          test -n "$engine"
+          install -m 755 "$engine" assets/stockfish
 
-      - uses: softprops/action-gh-release@v2
+      - run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Prepare release binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/ChessStudio${{ matrix.extension }}" "dist/${{ matrix.artifact }}"
+
+      - uses: actions/upload-artifact@v4
         with:
-          files: target/release/ChessStudio${{ matrix.extension }}
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --generate-notes
