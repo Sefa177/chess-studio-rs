@@ -19,7 +19,7 @@ Stockfish motoru yayınlanan uygulama dosyalarının **içine gömülüdür**: a
 - **Geri al**, incelemede **buradan oyna** ve **hataları tekrar çöz**
 - Üç kez tekrar ve 50 hamle kuralıyla beraberlik
 - **PGN inceleme**: arka planda Stockfish analizi (MultiPV 2) ve hamle sınıflandırması:
-  Muhteşem `!!`, Harika `!`, En iyi `★`, Hatalı `?!`, Yanlış `?`, Büyük hata `??`
+  Muhteşem `!!`, Harika `!`, En iyi `★`, Hatalı `?!`, Yanlış `?`, Büyük hata `??`, Kurnaz `!?`
 - Karelerde hamle rozetleri, en iyi hamle oku, Beyaz ve Siyah için **doğruluk %**, tıklanabilir hamle listesi
 - "Muhteşem" hamle için gerçek bir taş feda etmek gerekir (statik takas değerlendirmesi), eşit takaslar asla muhteşem sayılmaz
 - Üretilmiş ses efektleri (hamle, alma, şah, rok, oyun sonu) ve sessiz modu
@@ -78,6 +78,7 @@ Beyaz ve Siyah'ın doğruluk yüzdesi, kendi hamlelerinin doğruluklarının ort
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
 | Harika `!` | motorun en iyi hamlesi ve ikinci en iyi hat belirgin şekilde (≥ 12 puan) daha kötü |
 | En iyi `★` | motorun en iyi hamlesi |
+| Kurnaz `!?` | "İyi" veya "Hatalı" hamle, taş feda etme, çatal veya mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
 **Taş feda etme kontrolü (SEE, statik takas değerlendirmesi):** Hamle sonrası rakip, o karede yapılacak en iyi
 takas dizisinden en az 2 puan materyal kazanıyorsa hamle bir fedadır. Piyon ve şah hamleleri, terfi ve bir önceki
