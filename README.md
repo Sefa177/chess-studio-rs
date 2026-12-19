@@ -73,14 +73,14 @@ Değerlendirme (centipawn) şu formülle kazanma yüzdesine çevrilir:
 
 `win_pct(cp) = 50.0 + 50.0 * (2.0 / (1.0 + e^(-0.00368208 * cp)) - 1.0)`
 
-Bir hamlede oyuncunun kaybı = hamleden önceki kazanma% − hamleden sonraki kazanma% (en az 0). Doğruluk hesabında,
-kaybeden tarafta bu değer ayrıca `cp_loss / 25 * clamp((50 - win_before) / 50, 0, 1)` ile tabanlanır; böylece
-kazanma olasılığı eğrisi çok düşük yüzdelerde sıkıştığında centipawn kayıpları da hesaba katılır.
-Her hamlenin doğruluğu:
+Bir hamlede oyuncunun kaybı = hamleden önceki kazanma% − hamleden sonraki kazanma% (en az 0). Doğruluk için
+`win_loss < 6.5` değerleri `0.65` ile çarpılır, `win_loss >= 10` değerleri `1.25` ile çarpılır; aradaki
+kayıplar aynen kullanılır:
 
-`move_accuracy(win_loss) = (103.1668 * e^(-0.04354 * max(win_loss, 0.0)) - 3.1669).clamp(0.0, 100.0)`
+`move_accuracy = (103.1668 * e^(-0.04354 * effective_loss) - 3.1669).clamp(5.0, 100.0)`
 
-Beyaz ve Siyah'ın doğruluk yüzdesi, Kitap (`Book`) hamleleri %100 sayılarak kendi hamlelerinin doğruluk ortalamasıdır.
+Beyaz ve Siyah'ın doğruluk yüzdesi, kendi hamle doğruluklarının aritmetik ortalaması ile `p = -1.5` kuvvet
+ortalamasının eşit ağırlıklı ortalamasıdır. Kitap (`Book`) hamleleri %100 sayılır.
 
 Kitap (`Book`) sınıflandırması yalnızca ilk 6 ply ile sınırlıdır. Kitap hamleleri CAPS ortalamasına %100 doğrulukla katılır.
 
@@ -91,8 +91,8 @@ Kitap (`Book`) sınıflandırması yalnızca ilk 6 ply ile sınırlıdır. Kitap
 | Yanlış `?` | kazanma% kaybı ≥ 10 veya (hamle öncesi zorunlu mat olmayan) konumda centipawn kaybı ≥ 120 |
 | Hatalı `?!` | diğer hata eşikleri oluşmadan kazanma% kaybı > 5 |
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
-| Harika `!` | motorun tam en iyi hamlesi; ikinci en iyi hat en az 17,5 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
-| En iyi `★` | motorun tam en iyi hamlesi veya kazanma% kaybı ≤ 0,5 |
+| Harika `!` | tam en iyi motor hamlesi; ikinci en iyi hat en az 22 kazanma puanı daha kötü; hamle öncesi kazanma% < 85 ve sonrası ≥ 55; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
+| En iyi `★` | tam en iyi motor hamlesi veya kazanma% kaybı ≤ 0,5 |
 | Kurnaz `!?` | "İyi" veya "Hatalı" hamle, en az 2 puanlık taş feda etme, en az 2 hedefli çatal veya tek hamlede mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
 **Taş feda etme kontrolü (SEE, statik takas değerlendirmesi):** Hamle sonrası rakip, o karede yapılacak en iyi
