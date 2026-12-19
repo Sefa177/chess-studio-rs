@@ -85,11 +85,11 @@ Kitap (`Book`) sınıflandırması yalnızca ilk 6 ply ile sınırlıdır. Kitap
 ### 4. Hamle sınıflandırması
 | Sınıf | Koşul |
 |---|---|
-| Büyük hata `??` | kayıp ≥ 20 |
-| Yanlış `?` | kayıp ≥ 10 |
-| Hatalı `?!` | kayıp > 5 |
+| Büyük hata `??` | kayıp ≥ 26 |
+| Yanlış `?` | kayıp ≥ 10 ve < 26 |
+| Hatalı `?!` | kayıp > 5 ve < 10 |
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
-| Harika `!` | motorun en iyi hamlesi (kayıp ≤ 1,5); ikinci en iyi hat en az 14 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
+| Harika `!` | motorun en iyi hamlesi (kayıp ≤ 1,5); ikinci en iyi hat en az 16 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
 | En iyi `★` | motorun en iyi hamlesi ve kayıp ≤ 1,5 |
 | Kurnaz `!?` | "İyi" veya "Hatalı" hamle, en az 2 puanlık taş feda etme, en az 2 hedefli çatal veya tek hamlede mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
