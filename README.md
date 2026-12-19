@@ -76,7 +76,7 @@ Beyaz ve Siyah'ın doğruluk yüzdesi, kendi hamlelerinin doğruluklarının ort
 | Yanlış `?` | kayıp ≥ 10 |
 | Hatalı `?!` | kayıp > 5 |
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
-| Harika `!` | motorun en iyi hamlesi ve ikinci en iyi hat belirgin şekilde (≥ 12 puan) daha kötü |
+| Harika `!` | motorun en iyi hamlesi; ikinci en iyi hat en az 22 kazanma puanı daha kötü, hamle öncesi kazanma olasılığı %88'in altında ve sonrası en az %55; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
 | En iyi `★` | motorun en iyi hamlesi |
 | Kurnaz `!?` | "İyi" veya "Hatalı" hamle, taş feda etme, çatal veya mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
