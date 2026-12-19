@@ -73,7 +73,9 @@ Değerlendirme (centipawn) şu formülle kazanma yüzdesine çevrilir:
 
 `win_pct(cp) = 50.0 + 50.0 * (2.0 / (1.0 + e^(-0.00368208 * cp)) - 1.0)`
 
-Bir hamlede oyuncunun kaybı = hamleden önceki kazanma% − hamleden sonraki kazanma%.
+Bir hamlede oyuncunun kaybı = hamleden önceki kazanma% − hamleden sonraki kazanma% (en az 0). Doğruluk hesabında,
+kaybeden tarafta bu değer ayrıca `cp_loss / 25 * clamp((50 - win_before) / 50, 0, 1)` ile tabanlanır; böylece
+kazanma olasılığı eğrisi çok düşük yüzdelerde sıkıştığında centipawn kayıpları da hesaba katılır.
 Her hamlenin doğruluğu:
 
 `move_accuracy(win_loss) = (103.1668 * e^(-0.04354 * max(win_loss, 0.0)) - 3.1669).clamp(0.0, 100.0)`
@@ -85,12 +87,12 @@ Kitap (`Book`) sınıflandırması yalnızca ilk 6 ply ile sınırlıdır. Kitap
 ### 4. Hamle sınıflandırması
 | Sınıf | Koşul |
 |---|---|
-| Büyük hata `??` | kayıp ≥ 26 |
-| Yanlış `?` | kayıp ≥ 10 ve < 26 |
-| Hatalı `?!` | kayıp > 5 ve < 10 |
+| Büyük hata `??` | kazanma% kaybı ≥ 20 veya (hamle öncesi zorunlu mat olmayan) konumda centipawn kaybı ≥ 250 |
+| Yanlış `?` | kazanma% kaybı ≥ 10 veya (hamle öncesi zorunlu mat olmayan) konumda centipawn kaybı ≥ 120 |
+| Hatalı `?!` | diğer hata eşikleri oluşmadan kazanma% kaybı > 5 |
 | Muhteşem `!!` | kayıp ≤ 5, konum çok kazanılmış değil (< %80), hamleden sonra en az %45 ve gerçek bir **taş feda etme** |
-| Harika `!` | motorun en iyi hamlesi (kayıp ≤ 1,5); ikinci en iyi hat en az 16 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
-| En iyi `★` | motorun en iyi hamlesi ve kayıp ≤ 1,5 |
+| Harika `!` | motorun tam en iyi hamlesi; ikinci en iyi hat en az 17,5 kazanma puanı daha kötü; basit geri alışlar ve yasal hamle sayısı 2 veya daha az olan zorunlu hamleler sayılmaz |
+| En iyi `★` | motorun tam en iyi hamlesi veya kazanma% kaybı ≤ 0,5 |
 | Kurnaz `!?` | "İyi" veya "Hatalı" hamle, en az 2 puanlık taş feda etme, en az 2 hedefli çatal veya tek hamlede mat tehdidi kurar; motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilmeler, terfiler ve basit geri almalar sayılmaz |
 
 **Taş feda etme kontrolü (SEE, statik takas değerlendirmesi):** Hamle sonrası rakip, o karede yapılacak en iyi
