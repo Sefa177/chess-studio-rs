@@ -1341,7 +1341,10 @@ impl eframe::App for App {
                 ui.colored_label(Color32::from_rgb(150, 210, 120), &self.note);
             }
         });
-        SidePanel::right("p").exact_width(290.).show(ctx, |ui| {
+        SidePanel::right("p")
+            .resizable(true)
+            .default_width(330.)
+            .width_range(290.0..=560.0).show(ctx, |ui| {
             ui.heading("Chess Studio");
             if ui.button("Select Custom Stockfish…").clicked() {
                 if let Some(p) = rfd::FileDialog::new().pick_file() {
@@ -1364,7 +1367,7 @@ impl eframe::App for App {
             } else {
                 ui.add(Slider::new(&mut self.elo, 1320..=3190).text("ELO"));
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui
                     .add_enabled(!self.duel, SelectableLabel::new(self.white, "Play White"))
                     .clicked()
@@ -1384,7 +1387,7 @@ impl eframe::App for App {
                 self.duel = !self.duel;
                 self.new_game(Chess::default())
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label("Review depth");
                 if ui.selectable_label(!self.deep, "Quick").clicked() {
                     self.deep = false
@@ -1393,7 +1396,7 @@ impl eframe::App for App {
                     self.deep = true
                 }
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui.button("New Game").clicked() {
                     self.new_game(Chess::default())
                 }
@@ -1425,18 +1428,21 @@ impl eframe::App for App {
                 }
             }
             if ui
-                .button(
-                    RichText::new("★ Sefanın ölümsüz maçını incele").color(if self.light {
-                        Color32::from_rgb(150, 110, 0)
-                    } else {
-                        Color32::from_rgb(240, 205, 70)
-                    }),
+                .add(
+                    Button::new(RichText::new("★ Sefanın ölümsüz maçını incele").color(
+                        if self.light {
+                            Color32::from_rgb(150, 110, 0)
+                        } else {
+                            Color32::from_rgb(240, 205, 70)
+                        },
+                    ))
+                    .wrap(),
                 )
                 .clicked()
             {
                 self.load_immortal()
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui.button("Copy FEN").clicked() {
                     let f = fen(self.cur());
                     ui.ctx().copy_text(f);
@@ -1446,7 +1452,7 @@ impl eframe::App for App {
                     self.fen_dlg = Some(String::new())
                 }
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui
                     .selectable_label(
                         !self.mute,
@@ -1479,7 +1485,7 @@ impl eframe::App for App {
             if self.rev {
                 let n = self.boards.len();
                 if self.prog < n && !self.review_cancelled {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.add(
                             ProgressBar::new(self.prog as f32 / n as f32)
                                 .text(format!("Analyzing {}/{}", self.prog, n)),
@@ -1495,7 +1501,7 @@ impl eframe::App for App {
                 }
                 if self.ply > 0 {
                     let i = self.ply - 1;
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(
                             RichText::new(format!(
                                 "{}{} {}",
@@ -1529,7 +1535,7 @@ impl eframe::App for App {
                         }
                     }
                 }
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if next_mistake(&self.cls, 0).is_some() && ui.button("Retry Mistakes").clicked()
                     {
                         self.retry_mistake()
@@ -1539,7 +1545,7 @@ impl eframe::App for App {
                     }
                 });
                 let f = |c| self.accu(c).map_or("-".to_string(), |a| format!("{a:.1}%"));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     for (c, l) in [(Color::White, "White"), (Color::Black, "Black")] {
                         ui.vertical(|ui| {
                             ui.label(l);
@@ -1640,7 +1646,7 @@ impl eframe::App for App {
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     for r in 0..(n + off).div_ceil(2) {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             ui.label(format!("{}.", start + r));
                             for c in 0..2 {
                                 let k = (r * 2 + c) as isize - off as isize;
