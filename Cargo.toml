@@ -1,6 +1,6 @@
 [package]
 name = "chess-studio"
-version = "1.0.0"
+version = "3.9.0"
 edition = "2021"
 
 [[bin]]
@@ -13,6 +13,9 @@ shakmaty = "0.27"
 pgn-reader = "0.26"
 rfd = "0.15"
 rodio = { version = "0.19", default-features = false }
+
+[build-dependencies]
+shakmaty = "0.27"
 
 [profile.release]
 opt-level = 3

@@ -1,3 +1,4 @@
 target/
 assets/stockfish.exe
 assets/stockfish
+.env
