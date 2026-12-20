@@ -7,8 +7,8 @@ use shakmaty::{
 };
 mod review;
 use review::{
-    classify_move, game_accuracy, material_value, opening_for_game, player_win_pct, win_pct,
-    MoveAccuracy, MoveScore, CLASS_COUNT, REVIEW_CONFIG,
+    classify_move, game_accuracy, material_value, opening_for_game, win_pct,
+    MoveScore, CLASS_COUNT, REVIEW_CONFIG,
 };
 use std::{
     io::{BufRead, BufReader, Write},
@@ -183,7 +183,7 @@ enum Job {
     Start(Option<PathBuf>),
     Eval(u64, String),
     Play(u64, String, i32),
-    Review(u64, Vec<String>, u32),
+    Review(u64, Vec<String>, u64),
     Quit,
 }
 enum Ev {
@@ -234,7 +234,7 @@ impl Eng {
             }
         }
     }
-    fn analyse(&mut self, fen: &str, mpv: u32, depth: u32, ms: u32) -> Option<An> {
+    fn analyse(&mut self, fen: &str, mpv: u32, limit: &str) -> Option<An> {
         let pos: Chess = Fen::from_ascii(fen.as_bytes())
             .ok()?
             .into_position(CastlingMode::Standard)
@@ -260,7 +260,7 @@ impl Eng {
             "setoption name UCI_LimitStrength value false".to_string(),
             format!("setoption name MultiPV value {mpv}"),
             format!("position fen {fen}"),
-            format!("go depth {depth} movetime {ms}"),
+            format!("go {limit}"),
         ] {
             self.tx(&c)
         }
@@ -360,7 +360,7 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
             j => {
                 let Some(n) = e.as_mut() else { continue };
                 match j {
-                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, 18, 1000) {
+                    Job::Eval(gn, f) if gn == g.load(Relaxed) => match n.analyse(&f, 1, "depth 18 movetime 1000") {
                         Some(a) => send(Ev::Eval(gn, a)),
                         None => send(Ev::Err("Engine stopped".into())),
                     },
@@ -385,17 +385,13 @@ fn engine_thread(rx: Receiver<Job>, tx: Sender<Ev>, g: Arc<AtomicU64>, ctx: Cont
                             None => send(Ev::Err("Engine stopped".into())),
                         }
                     }
-                    Job::Review(gn, fens, depth) => {
+                    Job::Review(gn, fens, nodes) => {
                         for (i, f) in fens.iter().enumerate() {
                             if gn != g.load(Relaxed) {
                                 break;
                             }
-                            match n.analyse(
-                                f,
-                                REVIEW_CONFIG.multipv,
-                                depth,
-                                if depth <= 14 { 500 } else { 2500 },
-                            ) {
+                            match n.analyse(f, REVIEW_CONFIG.multipv, &format!("nodes {nodes}"))
+                            {
                                 Some(a) => send(Ev::An(gn, i, a)),
                                 None => {
                                     send(Ev::Err("Engine stopped".into()));
@@ -1037,15 +1033,15 @@ impl App {
         }
         self.prog = 0;
         self.review_cancelled = false;
-        let depth = if self.deep {
-            REVIEW_CONFIG.deep_depth
+        let nodes = if self.deep {
+            REVIEW_CONFIG.deep_nodes
         } else {
-            REVIEW_CONFIG.quick_depth
+            REVIEW_CONFIG.quick_nodes
         };
         let _ = self.tx.send(Job::Review(
             self.gen,
             self.boards.iter().map(fen).collect(),
-            depth,
+            nodes,
         ));
     }
     fn cancel_review(&mut self) {
@@ -1143,16 +1139,17 @@ impl App {
         }
     }
     fn accu(&self, c: Color) -> Option<f64> {
-        let scores: Vec<MoveAccuracy> = (0..self.acc.len())
-            .filter(|&i| self.boards[i].turn() == c)
-            .filter_map(|i| {
-                Some(MoveAccuracy {
-                    accuracy: self.acc[i]?,
-                    win_pct: player_win_pct(f64::from(self.an.get(i + 1)?.as_ref()?.cp), c),
-                })
-            })
+        let wins: Vec<f64> = self
+            .an
+            .iter()
+            .map_while(|a| a.as_ref().map(|a| win_pct(f64::from(a.cp))))
             .collect();
-        game_accuracy(&scores)
+        game_accuracy(
+            &wins,
+            &self.acc,
+            self.boards[0].turn() == Color::White,
+            c == Color::White,
+        )
     }
     fn set_ply(&mut self, n: usize) {
         let n = n.min(self.mv.len());
