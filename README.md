@@ -29,7 +29,7 @@ Intel Mac'te `ChessStudio-macos-arm64` yerine `ChessStudio-macos-x64` kullan. Uy
 - **FEN kopyala**, **FEN / PGN yapıştır** penceresi
 - **Geri al**, incelemede **buradan oyna** ve **hataları tekrar çöz**
 - Üç kez tekrar ve 50 hamle kuralıyla beraberlik
-- **PGN inceleme**: Stockfish MultiPV 2 (hızlı derinlik 18, derin derinlik 22) ve chess.com tarzı hamle sınıflandırması
+- **PGN inceleme**: Stockfish MultiPV 2 (sabit düğüm bütçesi: hızlı 400 bin, derin 2 milyon) ve chess.com tarzı hamle sınıflandırması
 - Karelerde hamle rozetleri, en iyi hamle oku, Beyaz ve Siyah için **doğruluk %**, tıklanabilir hamle listesi
 - CC0 açılış kitabı: pozisyon/transpozisyon lookup, oyundaki en derin ECO ve açılış adı
 - Üretilmiş ses efektleri (hamle, alma, şah, rok, oyun sonu) ve sessiz modu
@@ -56,7 +56,7 @@ inceleme istatistikleri ve kaydırılabilir hamle listesi.
 Stockfish ayrı bir program olarak başlatılır ve metin komutlarıyla konuşulur (UCI protokolü):
 - `position fen ...` ile konum verilir, `go movetime ...` ile düşünmesi istenir, cevap `bestmove` satırıdır.
 - Zayıflatma için `UCI_LimitStrength` ve `UCI_Elo` ayarları kullanılır (1320-3190).
-- İncelemede `MultiPV 2` ile en iyi iki hat alınır; varsayılan hızlı derinlik 18, derin mod 22'dir. İkinci hat "Harika" hamle farkını ölçer.
+- İncelemede `MultiPV 2` ile en iyi iki hat alınır; her pozisyon sabit düğüm bütçesiyle (hızlı 400 bin, derin 2 milyon) aranır; sonuç işlemci hızına bağlı değildir. İkinci hat "Harika" hamle farkını ölçer.
 - Motor ayrı bir iş parçacığında (thread) çalışır, arayüz hiç donmaz. Her yeni oyun / PGN bir "nesil" numarası alır,
   eski cevaplar bu numaraya bakılarak çöpe atılır.
 - Windows'ta motor `CREATE_NO_WINDOW` ile açılır, böylece siyah konsol penceresi görünmez.
@@ -68,15 +68,15 @@ Stockfish ayrı bir program olarak başlatılır ve metin komutlarıyla konuşul
 - Program açılınca motoru geçici klasöre çıkarır ve oradan başlatır. Linux'ta çıkarılan motor çalıştırılabilir olarak ayarlanır.
 
 ### 3. Kazanma olasılığı ve doğruluk
-Değerlendirme (centipawn) önce hamleyi yapan oyuncunun bakış açısına çevrilir; mat skorları doğrudan %100 / %0 kabul edilir:
+Değerlendirme (centipawn) önce hamleyi yapan oyuncunun bakış açısına çevrilir; centipawn ±1000 ile sınırlanır (%97,5), mat skorları doğrudan %100 / %0 kabul edilir:
 
 `win_pct(cp) = 100 / (1 + e^(-0.00368208 * cp))`
 
 Hamle kaybı, hamleden önceki ve sonraki oyuncu-kazanma yüzdelerinin farkıdır (en az 0). Hamle doğruluğu:
 
-`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669).clamp(0, 100)`
+`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669 + 1).clamp(0, 100)`
 
-Her oyuncunun oyun doğruluğu; hamle doğruluklarının harmonik ortalaması ile, kayan penceredeki win% standart
+Her oyuncunun oyun doğruluğu (Lichess formülü); hamle doğruluklarının harmonik ortalaması ile, tüm oyunun win% dizisindeki kayan pencerenin standart
 sapmasıyla (ağırlık 0.5–12) ağırlıklandırılmış ortalamanın eşit ağırlıklı ortalamasıdır. Pencere
 `max(2, min(8, hamleSayısı / 10))` olarak hesaplanır. Kitap (`Book`) hamleleri %100 sayılır.
 
@@ -115,16 +115,6 @@ alışlar ve statik materyal dengesi (SEE) kullanır; motor dışı taktik taram
 
 ## Bilinen sınırlamalar
 - Taş sembolleri sistem yazı tipine bağlıdır (Windows'ta Segoe UI Symbol).
-
-## Regresyon örnekleri
-Snapshot testleri sabit değerlendirme dizileriyle şu sonuçları doğrular (sınıf sırası: Brilliant, Great, Best,
-Excellent, Good, Book, Inaccuracy, Miss, Mistake, Blunder); motor sürümünden bağımsızdır:
-
-| PGN | Etiket sayıları | Beyaz doğruluk | Siyah doğruluk |
-|---|---|---:|---:|
-| `1. e4 e5 2. Nf3 Nc6 3. Bb5` | Book 5 | 100,0% | 100,0% |
-| `1. d4 Nf6 2. c4 e6 3. Nc3 Bb4` | Book 6 | 100,0% | 100,0% |
-| `1. e4 a6 2. Qh5 h6` | Book 2, Miss 1, Blunder 1 | 49,6% | 29,3% |
 
 ## Derleme
 Windows derlemesinde `assets/stockfish.exe`, Linux ve macOS derlemelerinde `assets/stockfish` gömülür.
