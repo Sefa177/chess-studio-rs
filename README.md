@@ -1,4 +1,4 @@
-# Chess Studio (Rust) v3.10.3
+# Chess Studio (Rust) v3.10.4
 
 **Türkçe** | [English](README.en.md)
 
@@ -160,10 +160,10 @@ Windows derlemesinde `assets/stockfish.exe`, Linux ve macOS derlemelerinde `asse
 Yerelde platforma uygun dosya yoksa boş bir yer tutucu oluşturulur (o zaman **Özel Stockfish seç...**
 ile kendi motorunu göster). `cargo build --release` ile Windows'ta
 `target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. macOS sürümleri Apple Silicon (`aarch64`) ve Intel (`x86_64`) için ayrı Mach-O ikilileri olarak üretilir. Yeni sürüm için
-`v3.10.3` gibi bir etiket gönder (önce `Cargo.toml`'daki sürümü de güncelle):
+`v3.10.4` gibi bir etiket gönder (önce `Cargo.toml`'daki sürümü de güncelle):
 
 ```
-git tag v3.10.3 && git push origin v3.10.3
+git tag v3.10.4 && git push origin v3.10.4
 ```
 
 Stockfish GPLv3 lisanslıdır (https://stockfishchess.org).

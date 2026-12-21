@@ -44,7 +44,15 @@ const DARK: Color32 = Color32::from_rgb(118, 150, 86);
 
 // ---------- chess maths ----------
 fn game_rating(accuracy: f64) -> i32 {
-    (1000.0 + (accuracy - 50.0) * 30.0)
+    let score = accuracy.clamp(0.0, 100.0) / 100.0;
+    let rating = if score == 0.0 {
+        100.0
+    } else if score == 1.0 {
+        3000.0
+    } else {
+        1000.0 + 400.0 * (score / (1.0 - score)).log10()
+    };
+    rating
         .round()
         .clamp(100.0, 3000.0) as i32
 }
@@ -1552,7 +1560,7 @@ impl eframe::App for App {
                             ui.label(l);
                             ui.label(RichText::new(f(c)).size(24.).strong());
                             if let Some(a) = self.accu(c) {
-                                ui.weak(format!("Game rating ~{}", game_rating(a)));
+                                ui.weak(format!("Rating estimate ~{}", game_rating(a)));
                             }
                         });
                         ui.add_space(24.);
@@ -2041,6 +2049,14 @@ mod tests {
         assert_eq!(opening.eco, "C60");
         assert!(opening.name.contains("Ruy Lopez"));
         assert!(game_rating(100.0) > game_rating(50.0));
+    }
+    #[test]
+    fn rating_estimate_uses_elo_expected_score_curve() {
+        assert_eq!(game_rating(50.0), 1000);
+        assert_eq!(game_rating(90.0), 1382);
+        assert_eq!(game_rating(0.0), 100);
+        assert_eq!(game_rating(100.0), 3000);
+        assert!(game_rating(80.0) > game_rating(70.0));
     }
     #[test]
     fn pinned_defender_is_not_a_sacrifice() {

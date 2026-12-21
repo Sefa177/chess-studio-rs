@@ -1,4 +1,4 @@
-# Chess Studio (Rust) v3.10.3
+# Chess Studio (Rust) v3.10.4
 
 [Türkçe](README.md) | **English**
 
@@ -156,10 +156,10 @@ captures and the static material balance (SEE); no tactics scan beyond the engin
 The Windows build embeds `assets/stockfish.exe`; the Linux and macOS builds embed `assets/stockfish`.
 If the platform file is missing locally, an empty placeholder is created (then point to your own engine with **Select Custom Stockfish…**).
 `cargo build --release` produces `target/release/ChessStudio.exe` on Windows and `target/release/ChessStudio` on Linux. macOS builds are produced as separate Mach-O binaries for Apple Silicon (`aarch64`) and Intel (`x86_64`).
-For a new release, push a tag such as `v3.10.3` (update the version in `Cargo.toml` first):
+For a new release, push a tag such as `v3.10.4` (update the version in `Cargo.toml` first):
 
 ```
-git tag v3.10.3 && git push origin v3.10.3
+git tag v3.10.4 && git push origin v3.10.4
 ```
 
 Stockfish is licensed under the GPLv3 (https://stockfishchess.org).
