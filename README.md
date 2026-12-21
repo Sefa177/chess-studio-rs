@@ -1,26 +1,64 @@
-# Chess Studio (Rust) v3.9.0
+# Chess Studio (Rust) v3.10.3
+
+**Türkçe** | [English](README.en.md)
 
 Stockfish ile oynayabileceğin veya PGN oyunlarını analiz edebileceğin, Windows, Linux ve macOS için satranç uygulaması.
 Stockfish motoru yayınlanan uygulama dosyalarının **içine gömülüdür**: ayrıca bir şey kurmana gerek yok.
 
-## İndirme
-**[Releases](../../releases)** sekmesinden işletim sistemine uygun dosyayı indir:
-- Windows: `ChessStudio.exe`
-- Linux x86-64: `ChessStudio` dosyasını çalıştırmadan önce `chmod +x ChessStudio` komutunu uygula.
-- macOS Apple Silicon: `ChessStudio-macos-arm64`
-- macOS Intel: `ChessStudio-macos-x64`
+## İndirme ve kurulum
+**[Releases](../../releases)** sekmesinden en son sürümün altındaki, işletim sistemine uygun dosyayı indir. Kurulum yoktur, Stockfish dosyanın içindedir.
 
-macOS'ta indirilen dosyayı Terminal'den çalıştır:
+| İşletim sistemi | Dosya |
+|---|---|
+| Windows | `ChessStudio.exe` |
+| Linux x86-64 | `ChessStudio` |
+| macOS Apple Silicon (M1 ve sonrası) | `ChessStudio-macos-arm64` |
+| macOS Intel | `ChessStudio-macos-x64` |
 
-```
-chmod +x ChessStudio-macos-arm64
-./ChessStudio-macos-arm64
-```
+### Windows
+1. `ChessStudio.exe` dosyasını indir ve çift tıkla.
+2. SmartScreen "Bilgisayarınızı korudu" uyarısı verirse **Ek bilgi → Yine de çalıştır**'a tıkla. Uygulama imzalı olmadığı için bu uyarı normaldir.
 
-Intel Mac'te `ChessStudio-macos-arm64` yerine `ChessStudio-macos-x64` kullan. Uygulama imzasız olduğu için Gatekeeper engellerse Finder'da dosyaya Control-tıklayıp **Aç**'ı seç.
+### Linux
+1. `ChessStudio` dosyasını indir.
+2. Terminal'de dosyanın olduğu klasörde çalıştırılabilir yap ve başlat:
+   ```
+   chmod +x ChessStudio
+   ./ChessStudio
+   ```
+3. Dosya yöneticisinden çift tıklayarak açmak için dosyanın özelliklerinde **Çalıştırılabilir** (Allow executing) seçeneğini aç.
+4. Ses için `libasound2` gerekir. Çoğu dağıtımda zaten kuruludur; yoksa `sudo apt install libasound2` (Debian / Ubuntu / Mint).
 
-> Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verirse: **Ek bilgi → Yine de çalıştır**.
-> Uygulama imzalı olmadığı için bu uyarı normaldir.
+### macOS
+1. Mac'in işlemcisine uygun dosyayı indir (Apple menüsü → **Bu Mac Hakkında**). Apple Silicon için `ChessStudio-macos-arm64`, Intel için `ChessStudio-macos-x64`.
+2. Terminal'de dosyanın olduğu klasörde çalıştır (Intel Mac'te dosya adını `ChessStudio-macos-x64` yap):
+   ```
+   chmod +x ChessStudio-macos-arm64
+   ./ChessStudio-macos-arm64
+   ```
+3. Uygulama imzasız olduğu için Gatekeeper engellerse Finder'da dosyaya Control-tıklayıp **Aç**'ı seç.
+
+## Kullanım
+Arayüz İngilizcedir. Sağ paneldeki düğmeler:
+
+**Stockfish'e karşı oynamak**
+1. **ELO** kaydırıcısıyla motor gücünü seç (1320-3190).
+2. **Play White** veya **Play Black** ile tarafını seç (yeni oyun başlar). Sıfırdan başlamak için **New Game**'e bas.
+3. Taşı tıklayıp hedef kareye tıkla ya da sürükle-bırak. Piyon terfisinde açılan pencereden taşı seç.
+4. `H` (**Hint**) ile ipucu oku göster, **Undo** ile hamleni geri al, **Flip Board (F)** ile tahtayı çevir, **Resign** ile pes et.
+5. Oyun bitince **Review Game** ile oyunu incele, **Download PGN** ile kaydet.
+
+**Bir oyunu analiz etmek**
+1. **Load PGN & Analyze…** ile bir `.pgn` dosyası aç ya da **Paste FEN / PGN…** ile metin yapıştırıp **Load**'a bas.
+2. **Review depth** ile analiz hızını seç: **Quick** (pozisyon başına 400 bin düğüm) veya **Deep** (2 milyon düğüm). Analiz arka planda ilerler, bitince rozetler ve doğruluk yüzdeleri görünür.
+3. Hamleler arasında `Sol` / `Sağ` okları ya da hamle listesiyle gez. Her hamlenin rozeti (`!!`, `!`, `★`, `?!`, `?`, `??`...), motorun en iyi hamlesi (ok) ve Beyaz / Siyah doğruluk yüzdesi gösterilir.
+4. **Retry Mistakes** ile hatalarını tekrar çöz, **Play From Here** ile o pozisyondan Stockfish'e karşı devam et.
+
+**Diğer**
+- **Copy FEN**: konumun FEN'ini panoya kopyalar.
+- **SF vs SF Duel**: iki Stockfish'i farklı ELO'larla birbirine karşı oynatır.
+- **Select Custom Stockfish…**: gömülü motor yerine kendi Stockfish dosyanı kullan.
+- **Sound: On/Off (M)**: sesi açıp kapatır.
 
 ## Özellikler
 - **Stockfish'e karşı oyna**: ELO ayarı (1320-3190), Beyaz veya Siyah olarak, tıkla-oyna veya sürükle-bırak, piyon terfi seçimi
@@ -62,7 +100,7 @@ Stockfish ayrı bir program olarak başlatılır ve metin komutlarıyla konuşul
 - Windows'ta motor `CREATE_NO_WINDOW` ile açılır, böylece siyah konsol penceresi görünmez.
 
 ### 2. Stockfish uygulamaya nasıl gömüldü?
-- GitHub Actions (`.github/workflows/release.yml`) `v*` etiketi gelince Windows ve Linux sürümlerini oluşturur.
+- GitHub Actions (`.github/workflows/release.yml`) `v*` etiketi gelince Windows, Linux ve macOS sürümlerini oluşturur.
 - Resmi Stockfish (`sf_19`, universal x86-64) platforma uygun biçimde indirilip `assets/stockfish.exe` (Windows) veya `assets/stockfish` (Linux) olarak kaydedilir.
 - `include_bytes!` motoru derleme sırasında uygulama dosyasının içine koyar. Bu yüzden dosya yaklaşık 100 MB'tır.
 - Program açılınca motoru geçici klasöre çıkarır ve oradan başlatır. Linux'ta çıkarılan motor çalıştırılabilir olarak ayarlanır.
@@ -122,10 +160,10 @@ Windows derlemesinde `assets/stockfish.exe`, Linux ve macOS derlemelerinde `asse
 Yerelde platforma uygun dosya yoksa boş bir yer tutucu oluşturulur (o zaman **Özel Stockfish seç...**
 ile kendi motorunu göster). `cargo build --release` ile Windows'ta
 `target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. macOS sürümleri Apple Silicon (`aarch64`) ve Intel (`x86_64`) için ayrı Mach-O ikilileri olarak üretilir. Yeni sürüm için
-`v3.9.0` gibi bir etiket gönder:
+`v3.10.3` gibi bir etiket gönder (önce `Cargo.toml`'daki sürümü de güncelle):
 
 ```
-git tag v3.9.0 && git push origin v3.9.0
+git tag v3.10.3 && git push origin v3.10.3
 ```
 
 Stockfish GPLv3 lisanslıdır (https://stockfishchess.org).
