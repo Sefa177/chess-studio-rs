@@ -1,4 +1,4 @@
-# Chess Studio (Rust) v3.10.4
+# Chess Studio (Rust) v3.10.5
 
 **Türkçe** | [English](README.en.md)
 
@@ -110,9 +110,9 @@ Değerlendirme (centipawn) önce hamleyi yapan oyuncunun bakış açısına çev
 
 `win_pct(cp) = 100 / (1 + e^(-0.00368208 * cp))`
 
-Hamle kaybı, hamleden önceki ve sonraki oyuncu-kazanma yüzdelerinin farkıdır (en az 0). Hamle doğruluğu:
+Hamle kaybı, hamleden önceki ve sonraki oyuncu-kazanma yüzdelerinin farkıdır (en az 0). Hamle doğruluğu, yayımlanmış eski Chess.com CAPS eğrisini kullanır; güncel CAPS2 formülü açık değildir:
 
-`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669 + 1).clamp(0, 100)`
+`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669).clamp(0, 100)`
 
 Her oyuncunun oyun doğruluğu (Lichess formülü); hamle doğruluklarının harmonik ortalaması ile, tüm oyunun win% dizisindeki kayan pencerenin standart
 sapmasıyla (ağırlık 0.5–12) ağırlıklandırılmış ortalamanın eşit ağırlıklı ortalamasıdır. Pencere
@@ -126,6 +126,7 @@ Yarım/tam hamle sayaçları anahtara girmez; tabloyu kullanmak için çalışma
 Kitaptaki ara pozisyonlar da tanınır; ilk kitap dışı pozisyonla `Book` etiketi sona erer.
 
 ### 5. Hamle sınıflandırması
+Hamle etiketleri, motor kazanma olasılığı kaybı ve taktik bağlamı kullanır; Chess.com güncel CAPS2 sınıflandırma eşiklerini yayımlamamıştır.
 Eşikler `src/review.rs` içindeki doğrulanan `REVIEW_CONFIG` yapısındadır; kayıp birimi win% puanıdır.
 | Sınıf | Koşul |
 |---|---|
@@ -160,10 +161,10 @@ Windows derlemesinde `assets/stockfish.exe`, Linux ve macOS derlemelerinde `asse
 Yerelde platforma uygun dosya yoksa boş bir yer tutucu oluşturulur (o zaman **Özel Stockfish seç...**
 ile kendi motorunu göster). `cargo build --release` ile Windows'ta
 `target/release/ChessStudio.exe`, Linux'ta `target/release/ChessStudio` oluşur. macOS sürümleri Apple Silicon (`aarch64`) ve Intel (`x86_64`) için ayrı Mach-O ikilileri olarak üretilir. Yeni sürüm için
-`v3.10.4` gibi bir etiket gönder (önce `Cargo.toml`'daki sürümü de güncelle):
+`v3.10.5` gibi bir etiket gönder (önce `Cargo.toml`'daki sürümü de güncelle):
 
 ```
-git tag v3.10.4 && git push origin v3.10.4
+git tag v3.10.5 && git push origin v3.10.5
 ```
 
 Stockfish GPLv3 lisanslıdır (https://stockfishchess.org).

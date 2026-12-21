@@ -40,7 +40,6 @@ pub struct ReviewConfig {
     pub accuracy_scale: f64,
     pub accuracy_exponent: f64,
     pub accuracy_offset: f64,
-    pub accuracy_bonus: f64,
     pub harmonic_floor: f64,
     pub volatility_window_divisor: usize,
     pub volatility_window_min: usize,
@@ -75,7 +74,6 @@ pub const REVIEW_CONFIG: ReviewConfig = ReviewConfig {
     accuracy_scale: 103.1668,
     accuracy_exponent: 0.04354,
     accuracy_offset: 3.1669,
-    accuracy_bonus: 1.0,
     harmonic_floor: 0.01,
     volatility_window_divisor: 10,
     volatility_window_min: 2,
@@ -180,9 +178,12 @@ pub fn move_loss(before_cp: i32, after_cp: i32, color: Color) -> MoveLoss {
 }
 
 pub fn move_accuracy(win_loss: f64) -> f64 {
-    (REVIEW_CONFIG.accuracy_scale * (-REVIEW_CONFIG.accuracy_exponent * win_loss.max(0.0)).exp()
-        - REVIEW_CONFIG.accuracy_offset
-        + REVIEW_CONFIG.accuracy_bonus)
+    let loss = win_loss.max(0.0);
+    if loss == 0.0 {
+        return 100.0;
+    }
+    (REVIEW_CONFIG.accuracy_scale * (-REVIEW_CONFIG.accuracy_exponent * loss).exp()
+        - REVIEW_CONFIG.accuracy_offset)
         .clamp(0.0, 100.0)
 }
 
@@ -662,9 +663,9 @@ mod tests {
     }
 
     #[test]
-    fn accuracy_formula_and_lichess_game_score() {
+    fn caps_move_accuracy_and_lichess_game_score() {
         assert!(
-            (move_accuracy(4.0) - (103.1668 * (-0.04354_f64 * 4.0).exp() - 3.1669 + 1.0)).abs()
+            (move_accuracy(4.0) - (103.1668 * (-0.04354_f64 * 4.0).exp() - 3.1669)).abs()
                 < 1e-10
         );
         assert_eq!(move_accuracy(0.0), 100.0);

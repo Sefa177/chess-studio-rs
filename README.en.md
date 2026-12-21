@@ -1,4 +1,4 @@
-# Chess Studio (Rust) v3.10.4
+# Chess Studio (Rust) v3.10.5
 
 [Türkçe](README.md) | **English**
 
@@ -109,9 +109,9 @@ The evaluation (centipawns) is first converted to the moving player's point of v
 
 `win_pct(cp) = 100 / (1 + e^(-0.00368208 * cp))`
 
-Move loss is the difference between the player's win percentage before and after the move (at least 0). Move accuracy:
+Move loss is the difference between the player's win percentage before and after the move (at least 0). Per-move accuracy uses the published legacy Chess.com CAPS curve; the current CAPS2 formula is not public:
 
-`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669 + 1).clamp(0, 100)`
+`move_accuracy = (103.1668 * e^(-0.04354 * win_loss) - 3.1669).clamp(0, 100)`
 
 Each player's game accuracy (the Lichess formula) is the equal-weight mean of the harmonic mean of the move accuracies and a mean weighted by the standard deviation of a sliding window over the whole game's win% series (weight 0.5-12). The window is
 `max(2, min(8, moveCount / 10))`. Book moves count as 100%.
@@ -123,6 +123,7 @@ side to move, castling rights and en passant square). The half-move and full-mov
 Intermediate positions in the book are recognized too; the `Book` label ends at the first position outside the book.
 
 ### 5. Move classification
+Move labels use engine win-probability loss and tactical context as a practical approximation; Chess.com does not publish the exact CAPS2 classification thresholds.
 Thresholds live in the validated `REVIEW_CONFIG` struct in `src/review.rs`; the loss unit is win% points.
 | Class | Condition |
 |---|---|
@@ -156,10 +157,10 @@ captures and the static material balance (SEE); no tactics scan beyond the engin
 The Windows build embeds `assets/stockfish.exe`; the Linux and macOS builds embed `assets/stockfish`.
 If the platform file is missing locally, an empty placeholder is created (then point to your own engine with **Select Custom Stockfish…**).
 `cargo build --release` produces `target/release/ChessStudio.exe` on Windows and `target/release/ChessStudio` on Linux. macOS builds are produced as separate Mach-O binaries for Apple Silicon (`aarch64`) and Intel (`x86_64`).
-For a new release, push a tag such as `v3.10.4` (update the version in `Cargo.toml` first):
+For a new release, push a tag such as `v3.10.5` (update the version in `Cargo.toml` first):
 
 ```
-git tag v3.10.4 && git push origin v3.10.4
+git tag v3.10.5 && git push origin v3.10.5
 ```
 
 Stockfish is licensed under the GPLv3 (https://stockfishchess.org).
