@@ -99,7 +99,7 @@ Eşikler `src/review.rs` içindeki doğrulanan `REVIEW_CONFIG` yapısındadır; 
 | Büyük hata `??` | kayıp > 20 |
 | Kaçırma `✗` | rakibin önceki hamlesi yanlış/büyük hata ve bu hamle kazanma fırsatını geri veriyor |
 | Harika `!` | en iyi hamle ve ikinci seçenek en az 10 win% puanı geride veya kaybedilen konumu kurtarıyor; geri alışlar ve zorunlu şahlar hariç |
-| Muhteşem `!!` | en iyi/mükemmel hamle, SEE'ye göre en az 1 materyal puanlık ve alınabilir fedakârlık, öncesi <%97 ve sonrası >%50 |
+| Muhteşem `!!` | en iyi/mükemmel hamle (kayıp ≤ 2), gerçek **taş** fedası (SEE'ye göre yeni sunulan ≥ 2 net puan; piyon alışı, geri alma, şahtan kaçma, terfi ve şah hamlesi sayılmaz), alternatif hamle <%90 (zaten kazanılmış değil), sonrası ≥%40 |
 | Kitap `📖` | hamle sonrası pozisyon açılış tablosunda |
 
 Kazanma olasılığı <%3 veya >%97 olan konumlarda hata etiketi yumuşatılır. Muhteşem kontrolü yalnızca yasal
