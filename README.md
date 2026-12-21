@@ -97,6 +97,7 @@ Eşikler `src/review.rs` içindeki doğrulanan `REVIEW_CONFIG` yapısındadır; 
 | Hatalı `?!` | kayıp ≤ 10 |
 | Yanlış `?` | kayıp ≤ 20 |
 | Büyük hata `??` | kayıp > 20 |
+| Kurnaz `!?` | "İyi" veya "Hatalı" hamle; taş fedası, çatal veya mat tehdidi kurar, motorun en iyi hamlesi aynı türde tehdit değildir. Geri çekilme, terfi ve geri alma sayılmaz |
 | Kaçırma `✗` | rakibin önceki hamlesi yanlış/büyük hata ve bu hamle kazanma fırsatını geri veriyor |
 | Harika `!` | en iyi hamle ve ikinci seçenek en az 10 win% puanı geride veya kaybedilen konumu kurtarıyor; geri alışlar ve zorunlu şahlar hariç |
 | Muhteşem `!!` | en iyi/mükemmel hamle (kayıp ≤ 2), gerçek **taş** fedası (SEE'ye göre yeni sunulan ≥ 2 net puan; piyon alışı, geri alma, şahtan kaçma, terfi ve şah hamlesi sayılmaz), alternatif hamle <%90 (zaten kazanılmış değil), sonrası ≥%40 |
